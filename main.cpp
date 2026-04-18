@@ -7,6 +7,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "parameter.h"
 #include "motion.h"
@@ -16,9 +17,46 @@
 #include "picking.h"
 
 /* TEXTURE HANDLING */
+bool hasBmpExtension(const char *filename)
+{
+	if (filename == NULL)
+		return false;
+	const char *dot = strrchr(filename, '.');
+	if (dot == NULL)
+		return false;
+	return strcmp(dot, ".bmp") == 0 || strcmp(dot, ".BMP") == 0;
+}
+
+void createFallbackTexture(GLuint texture)
+{
+	static const unsigned char checker[] = {
+			255, 0, 255, 0, 0, 0,
+			0, 0, 0, 255, 0, 255};
+
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 2, 2, 0, GL_RGB, GL_UNSIGNED_BYTE, checker);
+}
+
 void loadTexture(GLuint texture, const char *filename)
 {
+	if (filename == NULL || access(filename, R_OK) != 0 || !hasBmpExtension(filename))
+	{
+		printf("WARN : TEXTURE LOAD - Fallback texture used : File = %s\n", filename ? filename : "<null>");
+		createFallbackTexture(texture);
+		return;
+	}
+
 	BmpLoader image(filename);
+	if (image.data == NULL || image.iWidth <= 0 || image.iHeight <= 0)
+	{
+		printf("WARN : TEXTURE LOAD - Invalid BMP data, fallback used : File = %s\n", filename);
+		createFallbackTexture(texture);
+		return;
+	}
 	glBindTexture(GL_TEXTURE_2D, texture);
 
 	glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
@@ -32,14 +70,29 @@ void loadTexture(GLuint texture, const char *filename)
 
 void textureInit()
 {
+	const int texPathCount = (int)(sizeof(texPath) / sizeof(texPath[0]));
+	if (texPathCount != NUM_TEXTURE)
+	{
+		printf("WARN : TEXTURE COUNT - NUM_TEXTURE=%d but texPathCount=%d\n", NUM_TEXTURE, texPathCount);
+	}
+
 	// Create Texture.
 	textures = new GLuint[NUM_TEXTURE];
+	for (int i = 0; i < NUM_TEXTURE; i++)
+		textures[i] = 0;
 	glGenTextures(NUM_TEXTURE, textures);
 
 	// Load the Texture.
 	for (int i = 0; i < NUM_TEXTURE; i++)
-		loadTexture(textures[i], texPath[i]);
+	{
+		if (i < texPathCount)
+			loadTexture(textures[i], texPath[i]);
+		else
+			createFallbackTexture(textures[i]);
+	}
 }
+
+void setDeltaTime();
 
 /* REDNDERING HANDLING */
 void change_size(int w, int h)
@@ -61,6 +114,8 @@ void change_size(int w, int h)
 
 void renderScene()
 {
+	setDeltaTime();
+	updateKeyboardMotion();
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glLoadIdentity();
 	gluLookAt(x, 5.0f, z,
@@ -99,7 +154,9 @@ void opengl_init(void)
 	glutIdleFunc(renderScene);
 	glutReshapeFunc(change_size);
 	glutKeyboardFunc(processNormalKeys);
+	glutKeyboardUpFunc(processNormalKeysUp);
 	glutSpecialFunc(processSpecialKeys);
+	glutSpecialUpFunc(processSpecialKeysUp);
 	glutPassiveMotionFunc(mouse_follow);
 	glutMouseFunc(onMouseClick);
 	glutMotionFunc(onMouseDrag);
@@ -149,7 +206,18 @@ void onMouseDrag(int x, int y)
 void setDeltaTime()
 {
 	int timeSinceStart = glutGet(GLUT_ELAPSED_TIME);
-	deltaTime = (timeSinceStart - oldTimeSinceStart) * 0.2f;
+	if (oldTimeSinceStart == 0)
+	{
+		oldTimeSinceStart = timeSinceStart;
+		deltaTime = 0.016f;
+		return;
+	}
+
+	deltaTime = (timeSinceStart - oldTimeSinceStart) / 1000.0f;
+	if (deltaTime < 0.001f)
+		deltaTime = 0.001f;
+	if (deltaTime > 0.05f)
+		deltaTime = 0.05f;
 	oldTimeSinceStart = timeSinceStart;
 }
 
@@ -176,7 +244,6 @@ int main(int argc, char **argv)
 	glutCreateWindow("Graphical Simulation of Desktop & it's Components");
 	opengl_init();
 	glutFullScreen();
-	setDeltaTime();
 	glutMainLoop();
 	getchar();
 	return 0;

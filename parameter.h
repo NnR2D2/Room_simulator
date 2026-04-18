@@ -63,7 +63,7 @@ float motion_gap = 0.0001;
 
 // Texture count
 GLuint *textures;
-#define NUM_TEXTURE 40
+#define NUM_TEXTURE 43
 
 #define WOODEN_FINISH 2 /// TEXTURE MAPPING NUMBER
 #define MOTHERBOARD_BACK 0
@@ -107,6 +107,9 @@ GLuint *textures;
 #define KEYBOARD 37
 #define DESK_WALLPAPER 38
 #define DESK_WALLPAPER_BLANK 39
+#define MOUSE_TOP 40
+#define MOUSE_LEFT 41
+#define MOUSE_RIGHT 42
 
 const char *texPath[] = {"data/motherboard_back.bmp",
 												 "data/motherboard_front.bmp",
@@ -138,7 +141,7 @@ const char *texPath[] = {"data/motherboard_back.bmp",
 												 "data/wall.bmp",
 												 "data/table.bmp",
 												 "data/drawers.bmp",
-												 "data/ceiling.jpg",
+												 "data/ceiling.bmp",
 												 "data/couch_seat.bmp",
 												 "data/couch_pillow.bmp",
 												 "data/tv.bmp",
@@ -147,7 +150,10 @@ const char *texPath[] = {"data/motherboard_back.bmp",
 												 "data/speaker.bmp",
 												 "data/keyboard.bmp",
 												 "data/acer_wallpaper.bmp",
-												 "data/acer_wallpaper_blankscreen.bmp"};
+												 "data/acer_wallpaper_blankscreen.bmp",
+												 "data/mouse_top.bmp",
+												 "data/mouse_left.bmp",
+												 "data/mouse_right.bmp"};
 
 // COMMON METHODS
 float deg(float radians)
@@ -190,5 +196,9 @@ int selectedPickId = -1;
 bool isDragging = false;
 int lastMouseX = 0;
 int lastMouseY = 0;
+
+// Room door state
+bool doorOpen = false;
+float doorAngle = 0.0f;
 
 #endif // PARAM

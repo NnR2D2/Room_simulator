@@ -38,7 +38,9 @@ void cpu_case::render()
 
 	glPushMatrix();
 
-	glTranslatef(cpuWidth / 2 + 6.6, 3.5, -2.7);
+	// Table top is at y=3.0; case legs go down to -0.215 in local space.
+	// Use 3.215 so leg bottoms rest on the table instead of floating.
+	glTranslatef(cpuWidth / 2 + 6.6, 3.215, -2.7);
 	glRotatef(0., 0., 1., 0);
 	draw_front();
 	draw_rightSide();

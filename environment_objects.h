@@ -59,6 +59,78 @@ void env::keyboard()
 	glVertex3f(-1., 0.9, 0.);
 	glEnd();
 
+	// Rounded mouse model (right side of keyboard)
+	const GLfloat mx = 1.22f;
+	const GLfloat mz = -0.30f;
+	const GLfloat halfLen = 0.18f;
+	const GLfloat halfWid = 0.12f;
+	const GLfloat topY = 0.962f;
+	const GLfloat bottomY = 0.922f;
+	const int seg = 18;
+
+	// Top cap (rounded shape) with top texture
+	glEnable(GL_TEXTURE_2D);
+	glBindTexture(GL_TEXTURE_2D, textures[MOUSE_TOP]);
+	glColor3f(1.f, 1.f, 1.f);
+	glBegin(GL_TRIANGLE_FAN);
+	glTexCoord2f(0.5f, 0.5f);
+	glVertex3f(mx, topY, mz);
+	for (int i = 0; i <= seg; ++i)
+	{
+		float t = (float)i / (float)seg;
+		float a = t * 2.0f * 3.1415926f;
+		float ex = mx + cos(a) * halfWid;
+		float ez = mz + sin(a) * halfLen;
+		glTexCoord2f(0.5f + cos(a) * 0.5f, 0.5f - sin(a) * 0.5f);
+		glVertex3f(ex, topY, ez);
+	}
+	glEnd();
+
+	// Left side
+	glBindTexture(GL_TEXTURE_2D, textures[MOUSE_LEFT]);
+	glBegin(GL_QUAD_STRIP);
+	for (int i = 0; i <= seg; ++i)
+	{
+		float t = (float)i / (float)seg;
+		float a = 3.1415926f * 0.5f + t * 3.1415926f; // left half
+		float ex = mx + cos(a) * halfWid;
+		float ez = mz + sin(a) * halfLen;
+		glTexCoord2f(t, 1.0f);
+		glVertex3f(ex, topY, ez);
+		glTexCoord2f(t, 0.0f);
+		glVertex3f(ex, bottomY, ez);
+	}
+	glEnd();
+
+	// Right side (reuse left texture so top+left assets are enough)
+	glBindTexture(GL_TEXTURE_2D, textures[MOUSE_LEFT]);
+	glBegin(GL_QUAD_STRIP);
+	for (int i = 0; i <= seg; ++i)
+	{
+		float t = (float)i / (float)seg;
+		float a = -3.1415926f * 0.5f + t * 3.1415926f; // right half
+		float ex = mx + cos(a) * halfWid;
+		float ez = mz + sin(a) * halfLen;
+		glTexCoord2f(t, 1.0f);
+		glVertex3f(ex, topY, ez);
+		glTexCoord2f(t, 0.0f);
+		glVertex3f(ex, bottomY, ez);
+	}
+	glEnd();
+	glDisable(GL_TEXTURE_2D);
+
+	// Bottom shadow plate (non-textured) to make it stand out on desk.
+	glColor3f(0.08f, 0.08f, 0.08f);
+	glBegin(GL_TRIANGLE_FAN);
+	glVertex3f(mx, bottomY, mz);
+	for (int i = 0; i <= seg; ++i)
+	{
+		float t = (float)i / (float)seg;
+		float a = t * 2.0f * 3.1415926f;
+		glVertex3f(mx + cos(a) * (halfWid * 0.98f), bottomY, mz + sin(a) * (halfLen * 0.98f));
+	}
+	glEnd();
+
 	glPopMatrix();
 }
 
@@ -386,70 +458,66 @@ void env::render()
 
 	glPushMatrix();
 	glTranslatef(0., 2., 0.);
-	// tv
-	// glColor3f(211/255,211/255,211/255);
+	// Bigger TV
+	const GLfloat tvFrontX = 9.35f;
+	const GLfloat tvBackX = 9.98f;
+	const GLfloat tvBottomY = 2.35f;
+	const GLfloat tvTopY = 6.75f;
+	const GLfloat tvMinZ = 0.15f;
+	const GLfloat tvMaxZ = 6.85f;
+	const GLfloat tvBackMinZ = 1.05f;
+	const GLfloat tvBackMaxZ = 5.95f;
+
 	glEnable(GL_TEXTURE_2D);
 	glColor3f(1., 1., 1.);
 	glBindTexture(GL_TEXTURE_2D, textures[TV_FRONT]);
-
 	glBegin(GL_POLYGON);
 	glTexCoord2f(0., 0.);
-	glVertex3f(9.5, 3, 1);
+	glVertex3f(tvFrontX, tvBottomY, tvMinZ);
 	glTexCoord2f(1., 0.);
-	glVertex3f(9.5, 3, 6);
+	glVertex3f(tvFrontX, tvBottomY, tvMaxZ);
 	glTexCoord2f(1., 1.);
-	glVertex3f(9.5, 5, 6);
-	glTexCoord2f(1., 0.);
-	glVertex3f(9.5, 5, 1);
+	glVertex3f(tvFrontX, tvTopY, tvMaxZ);
+	glTexCoord2f(0., 1.);
+	glVertex3f(tvFrontX, tvTopY, tvMinZ);
 	glEnd();
-
 	glDisable(GL_TEXTURE_2D);
 
-	glColor3f(192 / 255, 192 / 255, 192 / 255);
+	glColor3f(192 / 255.0f, 192 / 255.0f, 192 / 255.0f);
+	// back plate
 	glBegin(GL_POLYGON);
-	glVertex3f(9.95, 3, 2);
-	glVertex3f(9.95, 3, 5);
-	glVertex3f(9.95, 5, 5);
-	glVertex3f(9.95, 5, 2);
-
+	glVertex3f(tvBackX, tvBottomY, tvBackMinZ);
+	glVertex3f(tvBackX, tvBottomY, tvBackMaxZ);
+	glVertex3f(tvBackX, tvTopY, tvBackMaxZ);
+	glVertex3f(tvBackX, tvTopY, tvBackMinZ);
 	glEnd();
-
-	// glColor3f(0,1,0);
-	// glColor3f(211/255,211/255,211/255);
+	// left side
 	glBegin(GL_POLYGON);
-	glVertex3f(9.5, 3, 1);
-	glVertex3f(9.5, 3, 6);
-	glVertex3f(9.5, 5, 6);
-	glVertex3f(9.5, 5, 1);
+	glVertex3f(tvBackX, tvTopY, tvBackMinZ);
+	glVertex3f(tvBackX, tvBottomY, tvBackMinZ);
+	glVertex3f(tvFrontX, tvBottomY, tvMinZ);
+	glVertex3f(tvFrontX, tvTopY, tvMinZ);
 	glEnd();
-
-	//  glColor3f(0,0,1);
+	// right side
 	glBegin(GL_POLYGON);
-	glVertex3f(9.95, 5, 2);
-	glVertex3f(9.95, 3, 2);
-	glVertex3f(9.5, 3, 1);
-	glVertex3f(9.5, 5, 1);
+	glVertex3f(tvBackX, tvTopY, tvBackMaxZ);
+	glVertex3f(tvBackX, tvBottomY, tvBackMaxZ);
+	glVertex3f(tvFrontX, tvBottomY, tvMaxZ);
+	glVertex3f(tvFrontX, tvTopY, tvMaxZ);
 	glEnd();
-
+	// top
 	glBegin(GL_POLYGON);
-	glVertex3f(9.95, 5, 5);
-	glVertex3f(9.95, 3, 5);
-	glVertex3f(9.5, 3, 6);
-	glVertex3f(9.5, 5, 6);
+	glVertex3f(tvBackX, tvTopY, tvBackMinZ);
+	glVertex3f(tvBackX, tvTopY, tvBackMaxZ);
+	glVertex3f(tvFrontX, tvTopY, tvMaxZ);
+	glVertex3f(tvFrontX, tvTopY, tvMinZ);
 	glEnd();
-
+	// bottom
 	glBegin(GL_POLYGON);
-	glVertex3f(9.95, 5, 2);
-	glVertex3f(9.95, 5, 5);
-	glVertex3f(9.5, 5, 6);
-	glVertex3f(9.5, 5, 1);
-	glEnd();
-
-	glBegin(GL_POLYGON);
-	glVertex3f(9.95, 3, 2);
-	glVertex3f(9.95, 3, 5);
-	glVertex3f(9.5, 3, 6);
-	glVertex3f(9.5, 3, 1);
+	glVertex3f(tvBackX, tvBottomY, tvBackMinZ);
+	glVertex3f(tvBackX, tvBottomY, tvBackMaxZ);
+	glVertex3f(tvFrontX, tvBottomY, tvMaxZ);
+	glVertex3f(tvFrontX, tvBottomY, tvMinZ);
 	glEnd();
 
 	glEnable(GL_TEXTURE_2D);
